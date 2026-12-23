@@ -1,0 +1,16 @@
+rules_version = '2';
+service firebase.storage {
+ match /b/{bucket}/o {
+  function owner() {
+   return request.auth != null && request.auth.token.get('owner', false) == true
+    && request.auth.uid == firestore.get(/databases/(default)/documents/system/owner).data.uid;
+  }
+  // Student/guardian files are streamed by the authorized Next.js endpoints.
+  match /students/{studentId}/{fileName} {
+   allow read: if owner();
+   allow create, update: if owner() && request.resource.size < 5 * 1024 * 1024 && request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf');
+   allow delete: if owner();
+  }
+  match /{allPaths=**} { allow read, write: if false; }
+ }
+}

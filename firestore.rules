@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function owner() {
+   return request.auth != null && request.auth.token.get('owner', false) == true
+    && request.auth.uid == get(/databases/$(database)/documents/system/owner).data.uid;
+  }
+  // Private student/guardian reads go through Next.js, which verifies current
+  // account status, linked identity, active enrolment and published records.
+  match /applications/{id} { allow read, update, delete: if owner(); allow create: if false; }
+  match /students/{studentId} { allow read, write: if owner();
+   match /records/{id} { allow read, write: if owner(); }
+  }
+  match /accounts/{id} { allow read: if owner(); allow write: if false; }
+  match /audit/{id} { allow read: if owner(); allow write: if false; }
+  match /{document=**} { allow read, write: if false; }
+ }
+}
